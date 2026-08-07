@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useChallenge } from '@/lib/hooks/useChallenge';
 import { useExecuteCode } from '@/lib/hooks/useExecuteCode';
 import { useSubmitChallenge } from '@/lib/hooks/useSubmitChallenge';
@@ -26,11 +26,15 @@ export default function ChallengePage() {
   const [runResult, setRunResult] = useState<ExecutionResultDto | null>(null);
   const [submitResult, setSubmitResult] = useState<SubmissionResultDto | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [seededId, setSeededId] = useState<string | undefined>(undefined);
 
-  // Seed editor once challenge loads.
-  useEffect(() => {
+  // Seed editor once a challenge loads — "adjusting state during render"
+  // (no effect) per https://react.dev/learn/you-might-not-need-an-effect.
+  const challengeId = challenge?.id;
+  if (challengeId !== seededId) {
+    setSeededId(challengeId);
     if (challenge?.initialCode && code === '') setCode(challenge.initialCode);
-  }, [challenge, code]);
+  }
 
   const handleErr = (e: unknown) => {
     if (e instanceof ApiError) {
