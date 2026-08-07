@@ -210,7 +210,7 @@ describe('format', () => {
     expect(formatMemoryKb(2560)).toBe('2.50 MB');
   });
   it('formats bytes by converting to KB first', () => {
-    expect(formatMemoryBytes(1228)).toBe('1.20 KB');   // 1228/1024 = 1.2
+    expect(formatMemoryBytes(1228)).toBe('1 KB');   // 1228/1024 ≈ 1.2 → rounds to 1 (same integer-KB policy as formatMemoryKb)
     expect(formatMemoryBytes(1048576)).toBe('1.00 MB');
   });
   it('formats time', () => {
@@ -442,7 +442,7 @@ describe('apiFetch', () => {
 
   it('throws ApiError 404', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok({}));
-    await expect(apiFetch('/api/x', {}, { auth: false }).catch(() => { })).resolves.toBeUndefined();
+    await expect(apiFetch('/api/x', {}, { auth: false })).resolves.toEqual({});
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 404 }));
     await expect(apiFetch('/api/x', {}, { auth: false })).rejects.toMatchObject({ status: 404 });
     try { await apiFetch('/api/x', {}, { auth: false }); } catch (e) { expect(e).toBeInstanceOf(ApiError); }
@@ -867,7 +867,8 @@ export default function SignUpPage() {
 ```ts
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
-const isProtected = createRouteMatcher(['/problems(.*)']);
+// spec: 题库列表 /problems 公开可读，仅 IDE 详情页 /problems/:id 要求登录
+const isProtected = createRouteMatcher(['/problems/:id']);
 
 export default clerkMiddleware(async (auth, req) => {
   if (isProtected(req)) await auth.protect();
@@ -891,7 +892,7 @@ cd "E:/dotnetcore/cataben.frontend" && pnpm exec tsc --noEmit
 ```bash
 cd "E:/dotnetcore/cataben.frontend" && pnpm dev
 ```
-浏览器开 `http://localhost:3000/sign-in`，应见 Clerk 登录组件；访问 `/` 应重定向到 `/problems`（未登录则被 middleware 推到登录）。
+浏览器开 `http://localhost:3000/sign-in`，应见 Clerk 登录组件；访问 `/` 应重定向到 `/problems`，未登录也能看到题库列表（公开）；访问 `/problems/<id>`（IDE）未登录应被 middleware 推到登录页。
 
 - [ ] **Step 9: Commit**
 
@@ -928,23 +929,23 @@ export function useCurrentUser() {
   const { user, isLoaded } = useUser();
   return useQuery({
     queryKey: queryKeys.currentUser,
-    queryFn: getMe,
     enabled: isLoaded && !!user,
-    retry: async (_count, error) => {
-      // Only /me 404 means "no local user row" → create it once, then retry.
-      if (error instanceof ApiError && error.status === 404 && user) {
-        try {
+    retry: false,
+    queryFn: async () => {
+      try {
+        return await getMe();
+      } catch (e) {
+        // 404 = logged in via Clerk but no backend user row → provision once, then retry.
+        if (e instanceof ApiError && e.status === 404 && user) {
           await ensureUserExists({
             id: user.id,
             username: user.username ?? undefined,
             primaryEmailAddress: user.primaryEmailAddress?.emailAddress ?? null,
           });
-          return true; // retry once
-        } catch {
-          return false;
+          return getMe();
         }
+        throw e;
       }
-      return false;
     },
   });
 }
@@ -957,10 +958,11 @@ export function useCurrentUser() {
 'use client';
 
 import Link from 'next/link';
+import { useUser, UserButton, SignInButton } from '@clerk/nextjs';
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
-import { SignedIn, SignedOut, UserButton, SignInButton } from '@clerk/nextjs';
 
 export function TopNav() {
+  const { isLoaded, isSignedIn } = useUser();
   const { data: me, isLoading } = useCurrentUser();
   return (
     <header className="sticky top-0 z-20 h-14 border-b border-border bg-surface flex items-center px-4 gap-6">
@@ -969,23 +971,24 @@ export function TopNav() {
         <Link href="/problems" className="hover:text-foreground">题库</Link>
       </nav>
       <div className="ml-auto flex items-center gap-4 text-sm">
-        <SignedIn>
-          {isLoading ? (
-            <span className="text-muted">…</span>
-          ) : me ? (
-            <span className="flex items-center gap-3">
-              <span className="px-2 py-0.5 rounded bg-brand/10 text-brand font-medium">Lv.{me.level}</span>
-              <span>{me.xp} XP</span>
-              <span>💎{me.gems}</span>
-            </span>
-          ) : null}
-          <UserButton afterSignOutUrl="/problems" />
-        </SignedIn>
-        <SignedOut>
+        {isLoaded && isSignedIn ? (
+          <>
+            {isLoading ? (
+              <span className="text-muted">…</span>
+            ) : me ? (
+              <span className="flex items-center gap-3">
+                <span className="px-2 py-0.5 rounded bg-brand/10 text-brand font-medium">Lv.{me.level}</span>
+                <span>{me.xp} XP</span>
+                <span>💎{me.gems}</span>
+              </span>
+            ) : null}
+            <UserButton />
+          </>
+        ) : isLoaded && !isSignedIn ? (
           <SignInButton mode="modal">
             <button className="px-3 py-1.5 rounded bg-brand text-white hover:bg-brand-dark">登录</button>
           </SignInButton>
-        </SignedOut>
+        ) : null}
       </div>
     </header>
   );
