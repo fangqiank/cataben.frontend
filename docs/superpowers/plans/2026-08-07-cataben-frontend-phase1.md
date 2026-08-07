@@ -1565,7 +1565,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" && git rev-parse --short
 ```tsx
 'use client';
 
-export default function Error({ reset }: { error: Error; reset: () => void }) {
+export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <main className="flex-1 flex items-center justify-center p-10">
       <div className="text-center space-y-3">
