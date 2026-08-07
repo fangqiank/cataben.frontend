@@ -1,7 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
-// spec: 题库列表 /problems 公开可读，仅 IDE 详情页 /problems/:id 要求登录
-const isProtected = createRouteMatcher(['/problems/:id']);
+// 整个 /problems 子树要求登录（acceptance 阶段改：题库列表也纳入保护）
+const isProtected = createRouteMatcher(['/problems(.*)']);
 
 export default clerkMiddleware(async (auth, req) => {
   if (isProtected(req)) await auth.protect();
