@@ -1168,6 +1168,7 @@ git -C "E:/dotnetcore/cataben.frontend" commit -m "feat: add problems list page 
 
 import dynamic from 'next/dynamic';
 import { useCallback } from 'react';
+import type { BeforeMount } from '@monaco-editor/react';
 
 // Monaco is browser-only; never SSR it.
 const Monaco = dynamic(() => import('@monaco-editor/react').then((m) => m.default), {
@@ -1182,14 +1183,15 @@ interface Props {
 }
 
 export function CodeEditor({ value, onChange, height = '360px' }: Props) {
-  const handleMount = useCallback((_: unknown, monaco: { editor: { defineTheme: (n: string, t: unknown) => void } }) => {
-    // Light theme aligned with the leetcode-style palette.
+  // Define the light theme BEFORE the editor mounts, so the `theme` prop below
+  // resolves to an already-registered theme (avoids a set-theme-before-define race).
+  const handleBeforeMount = useCallback<BeforeMount>((monaco) => {
     monaco.editor.defineTheme('cataben-light', {
       base: 'vs',
       inherit: true,
       rules: [],
       colors: { 'editor.background': '#ffffff' },
-    } as unknown as Parameters<typeof monaco.editor.defineTheme>[1]);
+    });
   }, []);
 
   return (
@@ -1200,7 +1202,7 @@ export function CodeEditor({ value, onChange, height = '360px' }: Props) {
         theme="cataben-light"
         value={value}
         onChange={(v) => onChange(v ?? '')}
-        onMount={handleMount}
+        beforeMount={handleBeforeMount}
         options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false, automaticLayout: true }}
       />
     </div>
@@ -1208,23 +1210,19 @@ export function CodeEditor({ value, onChange, height = '360px' }: Props) {
 }
 ```
 
-- [ ] **Step 2: 验证 Turbopack 加载**
+- [ ] **Step 2: 验证编译**
 
 ```bash
-cd "E:/dotnetcore/cataben.frontend" && pnpm dev
+cd "E:/dotnetcore/cataben.frontend" && export PATH="$PATH:/c/Users/fangqiank/AppData/Local/pnpm/bin" && pnpm exec tsc --noEmit
 ```
-临时在任一客户端页 import `<CodeEditor value="" onChange={()=>{}}/>` 打开页面，确认编辑器渲染。
-**若 Monaco 在 Turbopack 下加载失败**（控制台报模块/worker 错），停止 dev，改用：
-```bash
-pnpm exec next dev --webpack
-```
-确认可加载后在 `package.json` 的 `dev` 脚本注释该 fallback（或保持双脚本 `dev:webpack`）。移除临时 import。
+预期：通过（退出码 0）。Monaco 运行时加载（Turbopack vs webpack）属**人工浏览器验收**——子代理不开浏览器、不 `pnpm dev`（占位 key）；若人类后续在 Turbopack 下发现 Monaco 加载失败（模块/worker 错），fallback 为 `pnpm exec next dev --webpack`，并据此设 `package.json` 的 `dev:webpack` 脚本。
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 3: Commit**（显式路径 + trailer）
 
 ```bash
-git -C "E:/dotnetcore/cataben.frontend" add components/editor/CodeEditor.tsx
-git -C "E:/dotnetcore/cataben.frontend" commit -m "feat: add Monaco code editor (client-only, dynamic)"
+cd "E:/dotnetcore/cataben.frontend" && git add components/editor/CodeEditor.tsx && git -c user.name="Claude Code" -c user.email="noreply@anthropic.com" commit -q -m "feat: add Monaco code editor (client-only, dynamic)
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" && git rev-parse --short HEAD
 ```
 
 ---
