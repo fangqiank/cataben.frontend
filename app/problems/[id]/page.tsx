@@ -36,6 +36,10 @@ export default function ChallengePage() {
     if (challenge?.initialCode && code === '') setCode(challenge.initialCode);
   }
 
+  // Local solved state: backend fetch is anonymous, so isSolved defaults false;
+  // also reflect the latest successful submission client-side (spec §1.5).
+  const solved = challenge?.isSolved || submitResult?.isSuccessful === true;
+
   const handleErr = (e: unknown) => {
     if (e instanceof ApiError) {
       if (e.status === 429) return '操作过于频繁，请稍后再试（执行类每 30s 10 次）。';
@@ -85,7 +89,7 @@ export default function ChallengePage() {
           onSubmit={onSubmit}
           isRunning={exec.isPending}
           isSubmitting={submit.isPending}
-          isSolved={challenge.isSolved}
+          isSolved={solved}
           disabled={false}
         />
         <ResultPanel

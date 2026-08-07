@@ -17,7 +17,7 @@ describe('ensureUserExists', () => {
       data: { id: 'user_123', username: 'alice', emailAddresses: [{ emailAddress: 'alice@example.com' }] },
     });
     // must NOT send Authorization (webhook is open)
-    expect((init as RequestInit).headers).toBeInstanceOf(Headers);
+    expect(((init as RequestInit).headers as Headers).get('Authorization')).toBeNull();
   });
 
   it('handles missing email', async () => {
