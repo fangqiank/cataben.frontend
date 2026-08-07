@@ -1533,18 +1533,19 @@ export default function ChallengePage() {
 }
 ```
 
-- [ ] **Step 7: 验证编译 + 手动**
+- [ ] **Step 7: 验证编译**
 
 ```bash
-cd "E:/dotnetcore/cataben.frontend" && pnpm exec tsc --noEmit && pnpm dev
+cd "E:/dotnetcore/cataben.frontend" && export PATH="$PATH:/c/Users/fangqiank/AppData/Local/pnpm/bin" && pnpm exec tsc --noEmit
 ```
-登录 → 题库点题目 → 编辑器预填初始码 → 「运行」展示 stdout/错误 → 「提交」展示 score%/用例/用时内存；`isSolved` 后 Submit 禁用。后端 Roslyn 若返编译错误，结果区如实显示。
+预期：通过（退出码 0）。完整手动流程（登录→点题→编辑器预填初始码→「运行」展示 stdout/错误→「提交」展示 score%/用例/用时内存→`isSolved` 后 Submit 禁用）属**人工浏览器验收**——子代理不开浏览器（占位 Clerk key）；后端 Roslyn 编译错误由结果区如实显示（后端 sandbox 仍 mock）。
 
-- [ ] **Step 8: Commit**
+- [ ] **Step 8: Commit**（显式路径 + trailer）
 
 ```bash
-git -C "E:/dotnetcore/cataben.frontend" add -A
-git -C "E:/dotnetcore/cataben.frontend" commit -m "feat: add challenge IDE page (editor + run/submit + results)"
+cd "E:/dotnetcore/cataben.frontend" && git add lib/hooks/useExecuteCode.ts lib/hooks/useSubmitChallenge.ts components/editor/RunSubmitBar.tsx components/result/TestCaseTab.tsx components/result/RunResultTab.tsx components/result/ResultPanel.tsx "app/problems/[id]/page.tsx" && git -c user.name="Claude Code" -c user.email="noreply@anthropic.com" commit -q -m "feat: add challenge IDE page (editor + run/submit + results)
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" && git rev-parse --short HEAD
 ```
 
 ---
