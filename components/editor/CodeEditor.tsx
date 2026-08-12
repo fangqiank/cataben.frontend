@@ -7,7 +7,7 @@ import type { BeforeMount } from '@monaco-editor/react';
 // Monaco is browser-only; never SSR it.
 const Monaco = dynamic(() => import('@monaco-editor/react').then((m) => m.default), {
   ssr: false,
-  loading: () => <div className="flex items-center justify-center h-full text-muted">加载编辑器…</div>,
+  loading: () => <div className="flex items-center justify-center h-full text-muted-foreground">加载编辑器…</div>,
 });
 
 interface Props {
@@ -29,7 +29,7 @@ export function CodeEditor({ value, onChange, height = '360px' }: Props) {
   }, []);
 
   return (
-    <div className="border border-border rounded-b-lg overflow-hidden" style={{ height }}>
+    <div className="h-full overflow-hidden border border-border" style={{ height }}>
       <Monaco
         height="100%"
         defaultLanguage="csharp"

@@ -9,7 +9,7 @@ interface Props {
 }
 
 export function RunResultTab({ mode, run, submit, error }: Props) {
-  if (!mode) return <p className="p-3 text-muted text-sm">点击「运行」试跑样例，或「提交」进行全量评分。</p>;
+  if (!mode) return <p className="p-3 text-muted-foreground text-sm">点击「运行」试跑样例，或「提交」进行全量评分。</p>;
   if (error) return <pre className="p-3 text-xs text-danger whitespace-pre-wrap">{error}</pre>;
 
   if (mode === 'run' && run) {
@@ -19,11 +19,11 @@ export function RunResultTab({ mode, run, submit, error }: Props) {
           <pre className="text-xs text-danger whitespace-pre-wrap">{run.error}</pre>
         ) : (
           <div>
-            <div className="text-muted">输出：</div>
+            <div className="text-muted-foreground">输出：</div>
             <pre className="bg-canvas rounded p-2 text-xs whitespace-pre-wrap">{run.output ?? '(无输出)'}</pre>
           </div>
         )}
-        <div className="text-xs text-muted">{formatTime(run.executionTimeMs)} · {formatMemoryBytes(run.memoryAllocatedBytes)}</div>
+        <div className="text-xs text-muted-foreground">{formatTime(run.executionTimeMs)} · {formatMemoryBytes(run.memoryAllocatedBytes)}</div>
       </div>
     );
   }
@@ -37,19 +37,19 @@ export function RunResultTab({ mode, run, submit, error }: Props) {
             {pass ? '✓ 通过' : '✗ 未通过'}
           </span>
           <span className={pass ? 'text-success' : 'text-danger'}>{formatScore(submit.scorePercentage)}</span>
-          <span className="text-xs text-muted">{submit.score}/{submit.totalScore}</span>
+          <span className="text-xs text-muted-foreground">{submit.score}/{submit.totalScore}</span>
         </div>
         <div className="space-y-1">
           {submit.testResults.map((t, i) => (
             <div key={i} className="flex items-center gap-2 text-xs">
               <span className={t.passed ? 'text-success' : 'text-danger'}>{t.passed ? '✓' : '✗'}</span>
               <span>{t.name}</span>
-              {t.message && <span className="text-muted">— {t.message}</span>}
-              <span className="ml-auto text-muted">{formatTime(t.executionTimeMs)}</span>
+              {t.message && <span className="text-muted-foreground">— {t.message}</span>}
+              <span className="ml-auto text-muted-foreground">{formatTime(t.executionTimeMs)}</span>
             </div>
           ))}
         </div>
-        <div className="text-xs text-muted">用时 {formatTime(submit.executionTimeMs)} · 内存 {formatMemoryKb(submit.memoryUsedKB)}</div>
+        <div className="text-xs text-muted-foreground">用时 {formatTime(submit.executionTimeMs)} · 内存 {formatMemoryKb(submit.memoryUsedKB)}</div>
         {submit.errorMessage && <pre className="text-xs text-danger whitespace-pre-wrap">{submit.errorMessage}</pre>}
       </div>
     );

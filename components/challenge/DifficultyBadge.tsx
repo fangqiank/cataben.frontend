@@ -9,6 +9,6 @@ const MAP: Record<Difficulty, { label: string; cls: string }> = {
 };
 
 export function DifficultyBadge({ difficulty }: { difficulty: Difficulty }) {
-  const c = MAP[difficulty] ?? { label: difficulty, cls: 'bg-muted/15 text-muted' };
+  const c = MAP[difficulty] ?? { label: difficulty, cls: 'bg-muted-foreground/15 text-muted-foreground' };
   return <span className={`px-2 py-0.5 rounded text-xs font-medium ${c.cls}`}>{c.label}</span>;
 }

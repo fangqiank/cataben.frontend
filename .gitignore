@@ -43,3 +43,7 @@ next-env.d.ts
 
 # superpowers SDD workspace (scratch)
 .superpowers/
+
+# agent / local-only instructions (not for the public repo)
+CLAUDE.md
+.claude/

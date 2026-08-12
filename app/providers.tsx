@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { makeQueryClient } from '@/lib/queryClient';
 import { setTokenGetter } from '@/lib/api/client';
+import { Toaster } from '@/components/ui/sonner';
 
 function TokenBridge() {
   const { getToken } = useAuth();
@@ -21,6 +22,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={client}>
         <TokenBridge />
         {children}
+        <Toaster />
       </QueryClientProvider>
     </ClerkProvider>
   );

@@ -1,11 +1,10 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import { clerkMiddleware } from '@clerk/nextjs/server';
 
-// 整个 /problems 子树要求登录（acceptance 阶段改：题库列表也纳入保护）
-const isProtected = createRouteMatcher(['/problems(.*)']);
-
-export default clerkMiddleware(async (auth, req) => {
-  if (isProtected(req)) await auth.protect();
-});
+// 鉴权已下沉到资源层：见 app/problems/layout.tsx 的 auth.protect()。
+// clerkMiddleware 仍在匹配路由上运行以刷新 Clerk 会话状态，但不再做基于路径的鉴权
+// （createRouteMatcher 已废弃：Server Function 按 id 调用、路径匹配可能与实际路由不一致，
+//  详见 https://clerk.com/docs/guides/development/upgrading/upgrade-guides/migrate-from-create-route-matcher）。
+export default clerkMiddleware();
 
 export const config = {
   matcher: ['/((?!.*\\..*|_next).*)', '/', '/(api|trpc)(.*)'],

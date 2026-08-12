@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# cataben.frontend
 
-## Getting Started
+The frontend for **Cataben** — a leetcode-styled coding-challenge & learning platform. Built with **Next.js 16** (App Router), **React 19**, **Tailwind CSS v4**, and **shadcn/ui**.
 
-First, run the development server:
+Design direction: **leetcode.cn light palette** + **leetcode.com problem-set layout** — single light theme (no dark mode, no orange), Chinese UI text.
+
+## Tech stack
+
+| | |
+|---|---|
+| **Framework** | Next.js 16 (App Router) · middleware file is `proxy.ts` (Next 16 convention) |
+| **UI** | React 19 · Tailwind CSS v4 (CSS-first config in `app/globals.css`) · shadcn/ui (`new-york`) |
+| **Auth** | `@clerk/nextjs` — session token forwarded to the backend as a `Bearer` token |
+| **Server state** | `@tanstack/react-query` |
+| **Editor** | `@monaco-editor/react` (challenge IDE, C#, client-only dynamic import) |
+| **Misc** | `radix-ui` (unified package) · `sonner` (toasts) · `react-resizable-panels` |
+| **Package manager** | pnpm |
+
+## Pages
+
+- `/dashboard` — overview (level, XP, gems, streak, recent activity)
+- `/problems` + `/problems/[id]` — challenge playground / IDE (Monaco editor, run + submit, test-case & result panels)
+- `/learning-paths` + `/learning-paths/[id]` — curated learning paths
+- `/achievements` — achievement wall
+- `/leaderboard` — rankings (all / month / week / 30d / 7d)
+- `/activity` — submission heatmap
+- `/rewards` — gem reward store
+- `/membership` — plans + checkout
+- `/account` — profile & billing
+- `/admin/*` — admin content-management dashboard (Admin role only)
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Environment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Copy `.env.example` → `.env.local` and fill in real values:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Var | Purpose |
+|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | Backend URL (default `http://localhost:5000`) |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk publishable key (client bundle) |
+| `CLERK_SECRET_KEY` | Clerk secret key (**server-only**) |
 
-## Learn More
+Get both Clerk keys from https://dashboard.clerk.com. `.env.local` is gitignored; `.env.example` holds placeholders only.
 
-To learn more about Next.js, take a look at the following resources:
+### Backend
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The backend lives in `Cataben.Backend` (.NET 10, Clean Architecture). The frontend forwards the Clerk session token to `/api/*` as a Bearer token; the backend resolves the internal user via `User.ExternalId`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
+```bash
+pnpm run dev            # dev server
+pnpm run build          # production build
+pnpm run lint           # eslint
+pnpm exec tsc --noEmit  # typecheck
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Conventions
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Server state**: each feature has a `lib/hooks/useX.ts` (read = `useQuery`, write = `useMutation` + `invalidateQueries` + `sonner` toast) and a thin `lib/api/x.ts` fetcher built on `apiFetch` (`lib/api/client.ts`).
+- **shadcn/ui** primitives live in `components/ui/`; project-specific UI in feature folders under `components/`.
+- **Design tokens** (`--color-*`) are defined in `app/globals.css` — single light theme, no dark mode, no orange.
+- No `react-hook-form` / `zod` — forms use `useState` + a shared `Field` helper + toast.

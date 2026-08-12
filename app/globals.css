@@ -1,30 +1,105 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-@theme {
-  --color-canvas: #f7f8fa;
-  --color-surface: #ffffff;
-  --color-border: #e4e6eb;
-  --color-foreground: #1f1f1f;
-  --color-muted: #6b7280;
+@custom-variant dark (&:is(.dark *));
 
-  --color-brand: #009966;
-  --color-brand-dark: #007a4f;
-  --color-success: #009966;
-  --color-danger: #ef4242;
-  --color-warning: #ffb800;
+/*
+ * 单亮色主题。配色 = leetcode.cn，挂在 shadcn token 体系上。
+ * 既供 shadcn 组件（bg-primary / text-muted-foreground / ...）使用，
+ * 又通过 @theme inline 里的旧别名（canvas/surface/brand/diff-* ...）
+ * 让历史组件零改动继续工作。不提供 .dark。
+ */
+:root {
+  --radius: 0.5rem;
 
-  --color-diff-beginner: #00af9b;
-  --color-diff-easy: #00b8a3;
-  --color-diff-medium: #ffb800;
-  --color-diff-hard: #ff2d55;
-  --color-diff-expert: #a020f0;
+  --background: #f7f8fa;
+  --foreground: #1f1f1f;
+
+  --card: #ffffff;
+  --card-foreground: #1f1f1f;
+  --popover: #ffffff;
+  --popover-foreground: #1f1f1f;
+
+  --primary: #009966;
+  --primary-foreground: #ffffff;
+
+  --secondary: #eef0f3;
+  --secondary-foreground: #1f1f1f;
+
+  --muted: #f1f3f5;
+  --muted-foreground: #6b7280;
+
+  --accent: #e6f4ef;
+  --accent-foreground: #007a4f;
+
+  --destructive: #ef4242;
+  --destructive-foreground: #ffffff;
+
+  --border: #e4e6eb;
+  --input: #e4e6eb;
+  --ring: #009966;
+
+  /* 自定义：难度色 / 警告 / 品牌深 */
+  --warning: #ffb800;
+  --brand-dark: #007a4f;
+  --diff-beginner: #00af9b;
+  --diff-easy: #00b8a3;
+  --diff-medium: #ffb800;
+  --diff-hard: #ff2d55;
+  --diff-expert: #a020f0;
+}
+
+@theme inline {
+  /* shadcn 原生 token → Tailwind 工具类 */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* leetcode 命名别名 —— 历史组件零改动 */
+  --color-canvas: var(--background);
+  --color-surface: var(--card);
+  --color-brand: var(--primary);
+  --color-brand-dark: var(--brand-dark);
+  --color-success: var(--primary);
+  --color-danger: var(--destructive);
+  --color-warning: var(--warning);
+  --color-diff-beginner: var(--diff-beginner);
+  --color-diff-easy: var(--diff-easy);
+  --color-diff-medium: var(--diff-medium);
+  --color-diff-hard: var(--diff-hard);
+  --color-diff-expert: var(--diff-expert);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 
   --font-sans: var(--font-geist-sans), system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-html, body {
-  background: var(--color-canvas);
-  color: var(--color-foreground);
-  font-family: var(--font-sans);
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+  }
 }
