@@ -1,16 +1,26 @@
 import type { ExecutionResultDto, SubmissionResultDto } from '@/lib/api/types';
 import { formatMemoryBytes, formatMemoryKb, formatTime, formatScore } from '@/lib/format';
+import { Loader2 } from 'lucide-react';
 
 interface Props {
   mode: 'run' | 'submit' | null;
   run?: ExecutionResultDto | null;
   submit?: SubmissionResultDto | null;
   error?: string | null; // surfaced error message (compile/limit/etc.)
+  judging?: boolean; // async pipeline: 202 已返回，Worker 仍在评判中
 }
 
-export function RunResultTab({ mode, run, submit, error }: Props) {
+export function RunResultTab({ mode, run, submit, error, judging }: Props) {
   if (!mode) return <p className="p-3 text-muted-foreground text-sm">点击「运行」试跑样例，或「提交」进行全量评分。</p>;
   if (error) return <pre className="p-3 text-xs text-danger whitespace-pre-wrap">{error}</pre>;
+  if (judging) {
+    return (
+      <div className="flex items-center gap-2 p-3 text-sm text-muted-foreground">
+        <Loader2 className="size-4 animate-spin text-primary" />
+        <span>提交成功，正在评判…通常几秒内完成。</span>
+      </div>
+    );
+  }
 
   if (mode === 'run' && run) {
     return (

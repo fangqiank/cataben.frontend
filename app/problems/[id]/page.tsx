@@ -1,11 +1,12 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { useChallenge } from '@/lib/hooks/useChallenge';
 import { useExecuteCode } from '@/lib/hooks/useExecuteCode';
 import { useSubmitChallenge } from '@/lib/hooks/useSubmitChallenge';
+import { useSubmissionStatus } from '@/lib/hooks/useSubmissionStatus';
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
 import { useRevealSolution } from '@/lib/hooks/useRevealSolution';
 import {
@@ -26,6 +27,8 @@ import { DifficultyBadge } from '@/components/challenge/DifficultyBadge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { ApiError } from '@/lib/api/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryClient';
 import type { ExecutionResultDto, SubmissionResultDto } from '@/lib/api/types';
 
 type Mode = 'run' | 'submit' | null;
@@ -38,6 +41,7 @@ export default function ChallengePage() {
   const submit = useSubmitChallenge();
   const { data: me } = useCurrentUser();
   const reveal = useRevealSolution();
+  const qc = useQueryClient();
   const revealsRemaining = me?.revealsRemaining;
 
   // 三栏布局下「切题」是主操作：用 codeMap 按题保留草稿，避免切题清空。
@@ -53,16 +57,61 @@ export default function ChallengePage() {
 
   const [mode, setMode] = useState<Mode>(null);
   const [runResult, setRunResult] = useState<ExecutionResultDto | null>(null);
-  const [submitResult, setSubmitResult] = useState<SubmissionResultDto | null>(null);
+  // 当前正在异步评判的提交 id（POST 返回 202 后写入）；null 表示空闲。轮询见 useSubmissionStatus。
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
   const [revealOpen, setRevealOpen] = useState(false);
   // 揭晓状态按题保留（与 codeMap 同理），切题不丢失；左栏列表据此显示「已揭晓」tag。
   const [revealedMap, setRevealedMap] = useState<Record<string, boolean>>({});
   const revealed = !!revealedMap[id];
 
+  // 异步评判：POST /submission/submit 返回 202（pending），再用 submissionId 轮询 GET /submission/{id}
+  // 直到终态。终态结果直接从 poll 派生（不入额外 state），XP/已解题/统计等到此时才刷新。
+  const poll = useSubmissionStatus(pendingId);
+  const judging = pendingId !== null && poll.phase === 'judging';
+  const submitView: SubmissionResultDto | null =
+    pendingId !== null && poll.phase === 'done'
+      ? {
+          submissionId: poll.submission.id,
+          status: poll.submission.status,
+          isSuccessful: poll.submission.isSuccessful,
+          score: poll.submission.score,
+          totalScore: poll.submission.totalScore,
+          scorePercentage: poll.submission.scorePercentage,
+          executionTimeMs: poll.submission.executionTimeMs,
+          memoryUsedKB: poll.submission.memoryUsedBytes / 1024,
+          testResults: poll.submission.testResults,
+          errorMessage: poll.submission.errorMessage,
+          completedAt: poll.submission.completedAt,
+        }
+      : null;
+  const pollError =
+    pendingId === null
+      ? null
+      : poll.phase === 'timeout'
+        ? '评判超时，请稍后到「活动记录」查看结果，或重新提交。'
+        : poll.phase === 'error'
+          ? poll.message
+          : null;
+
+  // 评判完成时刷新受影响的查询。用 ref 去重，避免停在 done 态时每帧重复刷新（effect 内不调用组件
+  // setState，仅 QueryClient.invalidateQueries —— 不触发 react-hooks/set-state-in-effect）。
+  const invalidatedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (poll.phase !== 'done') return;
+    const sid = poll.submission.id;
+    if (invalidatedFor.current === sid) return;
+    invalidatedFor.current = sid;
+    qc.invalidateQueries({ queryKey: queryKeys.challenges });
+    qc.invalidateQueries({ queryKey: queryKeys.challenge(id) });
+    qc.invalidateQueries({ queryKey: queryKeys.currentUser });
+    qc.invalidateQueries({ queryKey: queryKeys.userStatistics });
+    qc.invalidateQueries({ queryKey: queryKeys.submissionHistory() });
+  }, [poll, qc, id]);
+
   // 本地通过态：后端匿名拉取，isSolved 默认 false；
   // 同时把最近一次成功提交反映到前端（spec §1.5）。
-  const solved = challenge?.isSolved || submitResult?.isSuccessful === true;
+  const solved = challenge?.isSolved || submitView?.isSuccessful === true;
 
   const handleErr = (e: unknown) => {
     if (e instanceof ApiError) {
@@ -81,10 +130,11 @@ export default function ChallengePage() {
   };
 
   const onSubmit = async () => {
-    setMode('submit'); setErrMsg(null); setSubmitResult(null);
+    setMode('submit'); setErrMsg(null); setPendingId(null);
     try {
       const r = await submit.mutateAsync({ challengeId: id, code });
-      setSubmitResult(r);
+      // 异步管线：r 是 pending 提交（尚未评判）。记下 id 启动轮询，终态由 useSubmissionStatus 回填。
+      setPendingId(r.submissionId);
     } catch (e) { setErrMsg(handleErr(e)); }
   };
 
@@ -103,7 +153,7 @@ export default function ChallengePage() {
     setCode(challenge.initialCode);
     setRevealedMap((prev) => ({ ...prev, [id]: false }));
     setRunResult(null);
-    setSubmitResult(null);
+    setPendingId(null);
     setErrMsg(null);
     setMode(null);
   };
@@ -177,7 +227,7 @@ export default function ChallengePage() {
               onReset={onReset}
               onReveal={() => setRevealOpen(true)}
               isRunning={exec.isPending}
-              isSubmitting={submit.isPending}
+              isSubmitting={submit.isPending || judging}
               isRevealing={reveal.isPending}
               isSolved={solved}
               disabled={!challenge}
@@ -199,8 +249,9 @@ export default function ChallengePage() {
                 testCases={challenge?.testCases ?? []}
                 mode={mode}
                 run={runResult}
-                submit={submitResult}
-                error={errMsg}
+                submit={submitView}
+                error={errMsg ?? pollError}
+                judging={judging}
               />
             </div>
             <AlertDialog open={revealOpen} onOpenChange={setRevealOpen}>

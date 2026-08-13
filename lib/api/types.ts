@@ -93,6 +93,34 @@ export interface SubmissionHistoryItemDto {
   completedAt?: string | null;
 }
 
+export interface StatusHistoryDto {
+  status: SubmissionStatus;
+  reason?: string | null;
+  timestamp: string;
+}
+
+/** GET /api/submission/{id} — 单次提交的完整详情。异步评判下，提交返回 202 后前端据此轮询直到终态。
+ *  注意 memoryUsedBytes（GET）与 SubmissionResultDto.memoryUsedKB（POST）单位不同，渲染前需换算。 */
+export interface SubmissionDetailDto {
+  id: string;
+  userId: string;
+  challengeId: string;
+  code: string;
+  status: SubmissionStatus;
+  isSuccessful: boolean;
+  score: number;
+  totalScore: number;
+  scorePercentage: number;
+  executionTimeMs: number;
+  memoryUsedBytes: number;
+  errorMessage?: string | null;
+  queryPlan?: string | null;
+  submittedAt: string;
+  completedAt?: string | null;
+  testResults: TestResultDto[];
+  statusHistory: StatusHistoryDto[];
+}
+
 export interface UserDto {
   id: string;
   username: string;

@@ -12,6 +12,7 @@ export const queryKeys = {
   dailyChallenge: ['dailyChallenge'] as const,
   userActivity: (days = 365) => ['userActivity', days] as const,
   submissionHistory: (page = 1, pageSize = 200) => ['submissionHistory', page, pageSize] as const,
+  submissionStatus: (id: string) => ['submissionStatus', id] as const,
   learningPaths: ['learningPaths'] as const,
   learningPathDetail: (id: string) => ['learningPathDetail', id] as const,
   achievementWall: ['achievementWall'] as const,

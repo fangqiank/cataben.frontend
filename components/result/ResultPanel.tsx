@@ -12,9 +12,10 @@ interface Props {
   run?: ExecutionResultDto | null;
   submit?: SubmissionResultDto | null;
   error?: string | null;
+  judging?: boolean;
 }
 
-export function ResultPanel({ testCases, mode, run, submit, error }: Props) {
+export function ResultPanel({ testCases, mode, run, submit, error, judging }: Props) {
   const [tab, setTab] = useState('cases');
   const [prevMode, setPrevMode] = useState<typeof mode>(mode);
 
@@ -38,7 +39,7 @@ export function ResultPanel({ testCases, mode, run, submit, error }: Props) {
           <TestCaseTab cases={testCases} />
         </TabsContent>
         <TabsContent value="result" className="overflow-auto">
-          <RunResultTab mode={mode} run={run} submit={submit} error={error} />
+          <RunResultTab mode={mode} run={run} submit={submit} error={error} judging={judging} />
         </TabsContent>
       </Tabs>
     </div>
